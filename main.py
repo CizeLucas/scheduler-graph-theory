@@ -29,7 +29,7 @@ import sys
 
 from algorithms import (ConstraintTableError, build_value_matrix,
                         check_scheduling_graph, get_edges,
-                        read_constraint_table)
+                        read_constraint_table, solve_scheduling_graph)
 from visualization import display_matrix, report_checks, visualize
 
 
@@ -54,7 +54,11 @@ def process_file(path: str, save_path: str | None = None,
 
     # 3. checks
     print("\n* Checking the scheduling-graph properties")
-    ok = report_checks(check_scheduling_graph(matrix))
+    node_ranks, problems = check_scheduling_graph(matrix)
+    ok = report_checks(problems)
+
+    if ok:                      # ranks are only complete without a cycle
+        solve_scheduling_graph(matrix, node_ranks)
 
     # 4. visualisation (before the scheduling algorithm)
     visualize(matrix, ok, title=f"{path}", save_path=save_path, show=show)

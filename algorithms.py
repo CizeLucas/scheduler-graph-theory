@@ -31,6 +31,8 @@ ConstraintTable = dict[int, Task]     # {task number: Task}
 NO_EDGE: Final = None   # internal marker for "no edge" (displayed as '*')
 NO_EDGE_SYMBOL: Final = "*"
 
+Ranks = dict[int, list[int]]          # {rank: vertices having that rank}
+
 
 # ======================================================================
 # 1. READING THE FILE  ->  in-memory constraint table
@@ -179,14 +181,20 @@ def check_single_entry_exit(matrix: Matrix) -> list[str]:
     return problems
 
 
-def eliminate_entry_points(matrix: Matrix, verbose: bool = True) -> list[int]:
+def eliminate_entry_points(matrix: Matrix, verbose: bool = True
+                           ) -> tuple[Ranks, list[int]]:
     """
     Cycle detection by successive elimination of entry points.
-    Returns the list of vertices that could NOT be eliminated
-    (empty list <=> no cycle).
+    Returns (ranks, remaining):
+      ranks     = {k: vertices eliminated at step k}; k is their rank (length
+                  of the longest path reaching them). Complete (every vertex
+                  has a rank) only if there is no cycle.
+      remaining = vertices that could NOT be eliminated
+                  (empty list <=> no cycle).
     """
-    size = len(matrix)
-    remaining = set(range(size))
+    remaining = set(range(len(matrix)))
+    ranks: Ranks = {}
+    k = 0
     if verbose:
         print("* Method of eliminating entry points")
     while remaining:
@@ -194,6 +202,8 @@ def eliminate_entry_points(matrix: Matrix, verbose: bool = True) -> list[int]:
                          if all(matrix[u][v] is NO_EDGE for u in remaining))
         if not entries:
             break
+        ranks[k] = entries
+        k += 1
         if verbose:
             print("Entry points:", *entries)
             print("Eliminating entry points")
@@ -201,7 +211,19 @@ def eliminate_entry_points(matrix: Matrix, verbose: bool = True) -> list[int]:
         if verbose:
             print("Remaining vertices:",
                   *sorted(remaining) if remaining else ["None"])
-    return sorted(remaining)
+    return ranks, sorted(remaining)
+
+
+def check_no_cycle(matrix: Matrix) -> tuple[Ranks, list[str]]:
+    print("Detecting cycles")
+    ranks, remaining = eliminate_entry_points(matrix)
+    if not remaining:
+        print("-> There is no cycle")
+        return ranks, []
+    cycle = find_one_cycle(matrix, remaining)
+    return ranks, [f"Cycle detected: the vertices {remaining} could never be "
+                   f"eliminated as entry points (they lie on a cycle or depend on "
+                   f"one). Example of cycle: {' -> '.join(map(str, cycle))}."]
 
 
 def find_one_cycle(matrix: Matrix, candidates: list[int]) -> list[int]:
@@ -217,18 +239,6 @@ def find_one_cycle(matrix: Matrix, candidates: list[int]) -> list[int]:
         v = pred[v]
     cycle = seen[seen.index(v):][::-1]        # predecessors walked backwards
     return cycle + [cycle[0]]
-
-
-def check_no_cycle(matrix: Matrix) -> list[str]:
-    print("Detecting cycles")
-    remaining = eliminate_entry_points(matrix)
-    if not remaining:
-        print("-> There is no cycle")
-        return []
-    cycle = find_one_cycle(matrix, remaining)
-    return [f"Cycle detected: the vertices {remaining} could never be "
-            f"eliminated as entry points (they lie on a cycle or depend on "
-            f"one). Example of cycle: {' -> '.join(map(str, cycle))}."]
 
 
 def check_same_outgoing_weights(matrix: Matrix) -> list[str]:
@@ -272,15 +282,25 @@ def check_no_negative_edges(matrix: Matrix) -> list[str]:
     return []
 
 
-def check_scheduling_graph(matrix: Matrix) -> list[str]:
+def check_scheduling_graph(matrix: Matrix) -> tuple[Ranks, list[str]]:
     """
     Run every check (all of them, so that ALL reasons of failure are
-    reported).  Returns the list of problems; empty <=> scheduling graph.
+    reported).  Returns (ranks, problems): problems is empty <=> scheduling
+    graph; ranks is complete only if there is no cycle.
     """
     problems: list[str] = []
     problems += check_single_entry_exit(matrix)
-    problems += check_no_cycle(matrix)
+    ranks, cycle_problems = check_no_cycle(matrix)
+    problems += cycle_problems
     problems += check_same_outgoing_weights(matrix)
     problems += check_alpha_edges_zero(matrix)
     problems += check_no_negative_edges(matrix)
-    return problems
+    return ranks, problems
+
+
+def solve_scheduling_graph(matrix: Matrix, ranks: Ranks) -> None:
+    """
+    Solves the scheduling graph.
+    """
+    print(ranks)
+    print("\n* Solving the scheduling graph...")
