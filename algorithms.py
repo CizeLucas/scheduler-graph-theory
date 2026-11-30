@@ -205,6 +205,7 @@ def eliminate_entry_points(matrix: Matrix, verbose: bool = True
         ranks[k] = entries
         k += 1
         if verbose:
+            print("Rank: ", k-1)
             print("Entry points:", *entries)
             print("Eliminating entry points")
         remaining -= set(entries)
