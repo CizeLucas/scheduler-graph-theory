@@ -298,10 +298,54 @@ def check_scheduling_graph(matrix: Matrix) -> tuple[Ranks, list[str]]:
     problems += check_no_negative_edges(matrix)
     return ranks, problems
 
+def find_earliest_dates(matrix: Matrix, ranks: Ranks) -> list[int]:
+    n_vertices = len(matrix)
+    earliest = [0] * n_vertices
+    earliest[0] = 0
+
+    for r in sorted(ranks):
+        for v in ranks[r]:
+            for u in range(n_vertices):
+                w = matrix[u][v]
+                if w is not NO_EDGE:
+                    earliest[v] = max(earliest[v], earliest[u] + w)
+    return earliest
+
+
+def find_latest_dates( matrix: Matrix, ranks: Ranks, earliest: list[int]) -> list[int]:
+    n_vertices = len(matrix)
+    sink = n_vertices - 1
+    latest = [earliest[sink]] * n_vertices
+
+    for r in sorted(ranks, reverse=True):
+        for v in ranks[r]:
+            if v == sink:
+                continue
+            for s in range(n_vertices):
+                w = matrix[v][s]
+                if w is not NO_EDGE:
+                    latest[v] = min(latest[v], latest[s] - w)
+    return latest
+
+
+def compute_total_float(earliest: list[int], latest: list[int], ranks: Ranks) -> list[int]:
+    n_vertices = len(earliest)
+    t_float = [0] * n_vertices
+
+    for r in sorted(ranks):
+        for v in ranks[r]:
+            t_float[v] = latest[v] - earliest[v]
+    return t_float
+
 
 def solve_scheduling_graph(matrix: Matrix, ranks: Ranks) -> None:
-    """
-    Solves the scheduling graph.
-    """
-    print(ranks)
+    """Solve earliest dates, latest dates, and total floats for a valid graph."""
     print("\n* Solving the scheduling graph...")
+    earliest = find_earliest_dates(matrix, ranks)
+    latest = find_latest_dates(matrix, ranks, earliest)
+    t_float = compute_total_float(earliest, latest, ranks)
+
+    print("Ranks: ", ranks)
+    print("Earliest dates:", earliest)
+    print("Latest dates:  ", latest)
+    print("Total floats:  ", t_float)
