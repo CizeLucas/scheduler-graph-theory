@@ -10,7 +10,9 @@ Scheduling project - Part 1
      - all outgoing edges of a vertex carry the same weight
      - outgoing edges of alpha have weight 0
      - no negative edges
-4. Visualise the final matrix + the graph (before the scheduling algorithm).
+4. If valid: compute ranks, earliest dates, latest dates and total floats.
+5. Visualise the value matrix + the graph (critical path highlighted)
+   + a results table (rank, earliest/latest dates, total float).
 
 Constraint table format (one task per line):
     <task number> <duration> [<predecessor> <predecessor> ...]
@@ -57,11 +59,12 @@ def process_file(path: str, save_path: str | None = None,
     node_ranks, problems = check_scheduling_graph(matrix)
     ok = report_checks(problems)
 
-    if ok:                      # ranks are only complete without a cycle
-        solve_scheduling_graph(matrix, node_ranks)
+    # ranks are only complete without a cycle
+    results = solve_scheduling_graph(matrix, node_ranks) if ok else None
 
-    # 4. visualisation (before the scheduling algorithm)
-    visualize(matrix, ok, title=f"{path}", save_path=save_path, show=show)
+    # 4. visualisation (matrix + graph + results table when solved)
+    visualize(matrix, ok, title=f"{path}", save_path=save_path, show=show,
+              results=results)
     return ok
 
 

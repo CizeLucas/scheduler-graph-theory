@@ -338,7 +338,14 @@ def compute_total_float(earliest: list[int], latest: list[int], ranks: Ranks) ->
     return t_float
 
 
-def solve_scheduling_graph(matrix: Matrix, ranks: Ranks) -> None:
+class Results(TypedDict):
+    rank: list[int]         # rank of each vertex
+    earliest: list[int]     # earliest date of each vertex
+    latest: list[int]       # latest date of each vertex
+    total_float: list[int]  # total float of each vertex
+
+
+def solve_scheduling_graph(matrix: Matrix, ranks: Ranks) -> Results:
     """Solve earliest dates, latest dates, and total floats for a valid graph."""
     print("\n* Solving the scheduling graph...")
     earliest = find_earliest_dates(matrix, ranks)
@@ -349,3 +356,17 @@ def solve_scheduling_graph(matrix: Matrix, ranks: Ranks) -> None:
     print("Earliest dates:", earliest)
     print("Latest dates:  ", latest)
     print("Total floats:  ", t_float)
+
+    rank_of = [0] * len(matrix)
+    for r, verts in ranks.items():
+        for v in verts:
+            rank_of[v] = r
+    return {"rank": rank_of, "earliest": earliest,
+            "latest": latest, "total_float": t_float}
+
+
+def critical_edges(matrix: Matrix, results: Results) -> set[tuple[int, int]]:
+    """Edges u->v on a critical path: both ends have float 0 and the edge is tight."""
+    e, f = results["earliest"], results["total_float"]
+    return {(u, v) for u, v, w in get_edges(matrix)
+            if f[u] == 0 and f[v] == 0 and e[u] + w == e[v]}
