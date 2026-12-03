@@ -370,3 +370,25 @@ def critical_edges(matrix: Matrix, results: Results) -> set[tuple[int, int]]:
     e, f = results["earliest"], results["total_float"]
     return {(u, v) for u, v, w in get_edges(matrix)
             if f[u] == 0 and f[v] == 0 and e[u] + w == e[v]}
+
+
+def all_critical_paths(results: Results, matrix: Matrix) -> list[list[int]]:
+    source, sink = 0, len(matrix) - 1
+
+    succ: dict[int, list[int]] = {} # Dictionary of all the critical passes (node : [its successors])
+    for u, v in sorted(critical_edges(matrix, results)):
+        succ.setdefault(u, []).append(v)
+
+    paths: list[list[int]] = []
+
+    def dfs(v: int, path: list[int]) -> None:
+        if v == sink:
+            paths.append(path[1:]) # fully copies the path found and removes the alpha source node
+            return
+        for w in succ.get(v, []):
+            path.append(w)
+            dfs(w, path)
+            path.pop()
+
+    dfs(source, [source])
+    return paths

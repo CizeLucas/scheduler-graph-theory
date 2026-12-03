@@ -31,7 +31,8 @@ import sys
 
 from algorithms import (ConstraintTableError, build_value_matrix,
                         check_scheduling_graph, get_edges,
-                        read_constraint_table, solve_scheduling_graph)
+                        read_constraint_table, solve_scheduling_graph,
+                        all_critical_paths)
 from visualization import display_matrix, report_checks, visualize
 
 
@@ -62,7 +63,15 @@ def process_file(path: str, save_path: str | None = None,
     # ranks are only complete without a cycle
     results = solve_scheduling_graph(matrix, node_ranks) if ok else None
 
-    # 4. visualisation (matrix + graph + results table when solved)
+    if results != None:
+        print("\nCritical path(s) present on the graph:")
+        for criticalPath in all_critical_paths(results, matrix):
+            for node in criticalPath:
+                print(f"-> {node} ", end="")
+            print()
+
+
+    # 4. visualization (matrix + graph + results table when solved)
     visualize(matrix, ok, title=f"{path}", save_path=save_path, show=show,
               results=results)
     return ok
