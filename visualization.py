@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from collections import deque
 from typing import TYPE_CHECKING
+from matplotlib.transforms import Bbox
 
 from algorithms import (NO_EDGE, NO_EDGE_SYMBOL, Matrix, Position, Results,
                         critical_edges, get_edges, in_degrees)
@@ -251,7 +252,7 @@ def draw_matrix(ax: Axes, matrix: Matrix) -> None:
         rowLabels=[name(v) for v in range(size)],
         colLabels=[name(v) for v in range(size)],
         cellLoc="center",
-        bbox=[0.09, 0.0, 0.91, 1.0],
+        bbox=Bbox.from_bounds(0.09, 0.0, 0.91, 1.0),
     )
     table.auto_set_font_size(False)
     table.set_fontsize(9 if size > 12 else 11)
@@ -293,7 +294,8 @@ def draw_results_table(ax: Axes, results: Results) -> None:
         colLabels=[name(v) for v in range(size)],
         cellLoc="center",
         rowLoc="center",
-        bbox=[0.09, 0.0, 0.91, 1.0],
+        #bbox=[0.09, 0.0, 0.91, 1.0],
+        bbox=Bbox.from_bounds(0.09, 0.0, 0.91, 1.0),
     )
     table.auto_set_font_size(False)
     table.set_fontsize(11)
@@ -360,7 +362,7 @@ def visualize(
         fig, (ax_m, ax_g) = plt.subplots(
             1, 2, figsize=(width, top_h), layout="constrained",
             gridspec_kw={"width_ratios": [1, 1.25]})
-    fig.get_layout_engine().set(h_pad=0.15, hspace=0.06, wspace=0.04)
+    fig.set_layout_engine("constrained", h_pad=0.15, hspace=0.06, wspace=0.04)
     draw_matrix(ax_m, matrix)
     draw_graph(ax_g, matrix, ok, results)
 
