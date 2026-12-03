@@ -307,7 +307,7 @@ def find_earliest_dates(matrix: Matrix, ranks: Ranks) -> list[int]:
         for v in ranks[r]:
             for u in range(n_vertices):
                 w = matrix[u][v]
-                if w is not NO_EDGE:
+                if w is not None: # same as NO_EDGE
                     earliest[v] = max(earliest[v], earliest[u] + w)
     return earliest
 
@@ -323,7 +323,7 @@ def find_latest_dates( matrix: Matrix, ranks: Ranks, earliest: list[int]) -> lis
                 continue
             for s in range(n_vertices):
                 w = matrix[v][s]
-                if w is not NO_EDGE:
+                if w is not None: # same as NO_EDGE
                     latest[v] = min(latest[v], latest[s] - w)
     return latest
 
