@@ -383,12 +383,12 @@ def all_critical_paths(results: Results, matrix: Matrix) -> list[list[int]]:
 
     def dfs(v: int, path: list[int]) -> None:
         if v == sink:
-            paths.append(path[1:]) # fully copies the path found and removes the alpha source node
+            paths.append(path[:]) # fully copies the path found
             return
         for w in succ.get(v, []):
             path.append(w)
-            dfs(w, path)
-            path.pop()
+            dfs(w, path) # explores and
+            path.pop() # only after it backtracks
 
     dfs(source, [source])
     return paths
