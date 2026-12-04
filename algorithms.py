@@ -205,6 +205,7 @@ def eliminate_entry_points(matrix: Matrix, verbose: bool = True
         ranks[k] = entries
         k += 1
         if verbose:
+            print("Rank: ", k-1)
             print("Entry points:", *entries)
             print("Eliminating entry points")
         remaining -= set(entries)
@@ -297,10 +298,97 @@ def check_scheduling_graph(matrix: Matrix) -> tuple[Ranks, list[str]]:
     problems += check_no_negative_edges(matrix)
     return ranks, problems
 
+def find_earliest_dates(matrix: Matrix, ranks: Ranks) -> list[int]:
+    n_vertices = len(matrix)
+    earliest = [0] * n_vertices
+    earliest[0] = 0
 
-def solve_scheduling_graph(matrix: Matrix, ranks: Ranks) -> None:
-    """
-    Solves the scheduling graph.
-    """
-    print(ranks)
+    for r in sorted(ranks):
+        for v in ranks[r]:
+            for u in range(n_vertices):
+                w = matrix[u][v]
+                if w is not None: # same as NO_EDGE
+                    earliest[v] = max(earliest[v], earliest[u] + w)
+    return earliest
+
+
+def find_latest_dates( matrix: Matrix, ranks: Ranks, earliest: list[int]) -> list[int]:
+    n_vertices = len(matrix)
+    sink = n_vertices - 1
+    latest = [earliest[sink]] * n_vertices
+
+    for r in sorted(ranks, reverse=True):
+        for v in ranks[r]:
+            if v == sink:
+                continue
+            for s in range(n_vertices):
+                w = matrix[v][s]
+                if w is not None: # same as NO_EDGE
+                    latest[v] = min(latest[v], latest[s] - w)
+    return latest
+
+
+def compute_total_float(earliest: list[int], latest: list[int], ranks: Ranks) -> list[int]:
+    n_vertices = len(earliest)
+    t_float = [0] * n_vertices
+
+    for r in sorted(ranks):
+        for v in ranks[r]:
+            t_float[v] = latest[v] - earliest[v]
+    return t_float
+
+
+class Results(TypedDict):
+    rank: list[int]         # rank of each vertex
+    earliest: list[int]     # earliest date of each vertex
+    latest: list[int]       # latest date of each vertex
+    total_float: list[int]  # total float of each vertex
+
+
+def solve_scheduling_graph(matrix: Matrix, ranks: Ranks) -> Results:
+    """Solve earliest dates, latest dates, and total floats for a valid graph."""
     print("\n* Solving the scheduling graph...")
+    earliest = find_earliest_dates(matrix, ranks)
+    latest = find_latest_dates(matrix, ranks, earliest)
+    t_float = compute_total_float(earliest, latest, ranks)
+
+    print("Ranks: ", ranks)
+    print("Earliest dates:", earliest)
+    print("Latest dates:  ", latest)
+    print("Total floats:  ", t_float)
+
+    rank_of = [0] * len(matrix)
+    for r, verts in ranks.items():
+        for v in verts:
+            rank_of[v] = r
+    return {"rank": rank_of, "earliest": earliest,
+            "latest": latest, "total_float": t_float}
+
+
+def critical_edges(matrix: Matrix, results: Results) -> set[tuple[int, int]]:
+    """Edges u->v on a critical path: both ends have float 0 and the edge is tight."""
+    e, f = results["earliest"], results["total_float"]
+    return {(u, v) for u, v, w in get_edges(matrix)
+            if f[u] == 0 and f[v] == 0 and e[u] + w == e[v]}
+
+
+def all_critical_paths(results: Results, matrix: Matrix) -> list[list[int]]:
+    source, sink = 0, len(matrix) - 1
+
+    succ: dict[int, list[int]] = {} # Dictionary of all the critical passes (node : [its successors])
+    for u, v in sorted(critical_edges(matrix, results)):
+        succ.setdefault(u, []).append(v)
+
+    paths: list[list[int]] = []
+
+    def dfs(v: int, path: list[int]) -> None:
+        if v == sink:
+            paths.append(path[:]) # fully copies the path found
+            return
+        for w in succ.get(v, []):
+            path.append(w)
+            dfs(w, path) # explores and
+            path.pop() # only after it backtracks
+
+    dfs(source, [source])
+    return paths
