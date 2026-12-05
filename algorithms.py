@@ -196,7 +196,7 @@ def eliminate_entry_points(matrix: Matrix, verbose: bool = True
     ranks: Ranks = {}
     k = 0
     if verbose:
-        print("* Method of eliminating entry points")
+        print("* Kahn's algorithm for eliminating entry points")
     while remaining:
         entries = sorted(v for v in remaining
                          if all(matrix[u][v] is NO_EDGE for u in remaining))
@@ -231,8 +231,8 @@ def find_one_cycle(matrix: Matrix, candidates: list[int]) -> list[int]:
     """Extract one explicit cycle (list of vertices) among `candidates`."""
     cand = set(candidates)
     # every candidate has a predecessor in cand -> walk backwards until repeat
-    pred = {v: next(u for u in cand if matrix[u][v] is not NO_EDGE)
-            for v in cand}
+    pred = {v: next(u for u in cand if matrix[u][v] is not NO_EDGE) for v in cand} 
+    # node(key) : predecessor(value)        
     seen: list[int] = []
     v = next(iter(sorted(cand)))
     while v not in seen:
@@ -306,7 +306,7 @@ def find_earliest_dates(matrix: Matrix, ranks: Ranks) -> list[int]:
     for r in sorted(ranks):
         for v in ranks[r]:
             for u in range(n_vertices):
-                w = matrix[u][v]
+                w = matrix[u][v] # predecessors
                 if w is not None: # same as NO_EDGE
                     earliest[v] = max(earliest[v], earliest[u] + w)
     return earliest
@@ -322,7 +322,7 @@ def find_latest_dates( matrix: Matrix, ranks: Ranks, earliest: list[int]) -> lis
             if v == sink:
                 continue
             for s in range(n_vertices):
-                w = matrix[v][s]
+                w = matrix[v][s] # successors
                 if w is not None: # same as NO_EDGE
                     latest[v] = min(latest[v], latest[s] - w)
     return latest
